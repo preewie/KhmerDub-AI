@@ -12,19 +12,15 @@ app.use(helmet());
 app.use(cors());
 app.use(express.json({ limit: "2mb" }));
 
-// Video upload settings
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: {
-    fileSize: 50 * 1024 * 1024
-  },
+  limits: { fileSize: 50 * 1024 * 1024 },
   fileFilter: (req, file, cb) => {
     const allowed = [
       "video/mp4",
       "video/quicktime",
       "video/x-m4v"
     ];
-
     if (allowed.includes(file.mimetype)) {
       cb(null, true);
     } else {
@@ -33,7 +29,6 @@ const upload = multer({
   }
 });
 
-// Home API
 app.get("/", (req, res) => {
   res.json({
     name: "KhmerDub AI",
@@ -42,7 +37,6 @@ app.get("/", (req, res) => {
   });
 });
 
-// Health check
 app.get("/health", (req, res) => {
   res.json({
     status: "ok",
@@ -50,7 +44,7 @@ app.get("/health", (req, res) => {
   });
 });
 
-// Get available Kiri voices
+// Kiri voices
 app.get("/api/voices", async (req, res) => {
   try {
     if (!process.env.KIRI_API_KEY) {
@@ -73,9 +67,13 @@ app.get("/api/voices", async (req, res) => {
     const data = await response.json();
 
     if (!response.ok) {
+      console.error("KIRI VOICES STATUS:", response.status);
+      console.error("KIRI VOICES ERROR:", JSON.stringify(data));
+
       return res.status(response.status).json({
         status: "error",
-        message: data.detail || "Could not load voices"
+        message: "Could not load voices",
+        detail: data
       });
     }
 
@@ -85,28 +83,30 @@ app.get("/api/voices", async (req, res) => {
     });
 
   } catch (error) {
-    console.error("Kiri voices error:", error.message);
-
+    console.error("KIRI VOICES ERROR:", error.stack || error.message);
     res.status(500).json({
       status: "error",
-      message: "Could not connect to Kiri"
+      message: error.message
     });
   }
 });
 
-// Generate Khmer AI speech
+// Kiri speech generation
 app.post("/api/tts", async (req, res) => {
+  console.log("========== KIRI TTS REQUEST ==========");
+
   try {
-    const { text, voice, style } = req.body;
+    const { text, voice, style } = req.body || {};
 
     if (!process.env.KIRI_API_KEY) {
+      console.error("KIRI ERROR: API KEY MISSING");
       return res.status(500).json({
         status: "error",
         message: "Kiri API key is not configured"
       });
     }
 
-    if (!text || typeof text !== "string" || !text.trim()) {
+    if (typeof text !== "string" || !text.trim()) {
       return res.status(400).json({
         status: "error",
         message: "Please enter text"
@@ -120,22 +120,7 @@ app.post("/api/tts", async (req, res) => {
       });
     }
 
-    const allowedVoices = [
-      "Maly",
-      "Nita",
-      "Chanda",
-      "Bora",
-      "Arun"
-    ];
-
     const selectedVoice = voice || "Maly";
-
-    if (!allowedVoices.includes(selectedVoice)) {
-      return res.status(400).json({
-        status: "error",
-        message: "Invalid voice selection"
-      });
-    }
 
     const requestBody = {
       model: "kiritts",
@@ -144,9 +129,13 @@ app.post("/api/tts", async (req, res) => {
       response_format: "mp3"
     };
 
-    if (style && typeof style === "string") {
+    if (typeof style === "string" && style.trim()) {
       requestBody.instructions = style.slice(0, 100);
     }
+
+    console.log("KIRI TTS VOICE:", selectedVoice);
+    console.log("KIRI TTS TEXT LENGTH:", text.length);
+    console.log("KIRI TTS REQUESTING...");
 
     const response = await fetch(
       "https://api.kiritts.com/v1/audio/speech",
@@ -161,21 +150,25 @@ app.post("/api/tts", async (req, res) => {
       }
     );
 
+    console.log("KIRI TTS STATUS:", response.status);
+
     if (!response.ok) {
       const errorText = await response.text();
 
-      console.error("Kiri TTS error:", errorText);
+      console.error("KIRI TTS ERROR:", errorText);
 
-      return res.status(response.status).json({
+      return res.status(502).json({
         status: "error",
         message: "Kiri speech generation failed",
-        detail: errorText.slice(0, 500)
+        detail: errorText.slice(0, 1000)
       });
     }
 
     const audioBuffer = Buffer.from(
       await response.arrayBuffer()
     );
+
+    console.log("KIRI TTS SUCCESS, AUDIO BYTES:", audioBuffer.length);
 
     res.setHeader("Content-Type", "audio/mpeg");
     res.setHeader(
@@ -186,16 +179,17 @@ app.post("/api/tts", async (req, res) => {
     res.send(audioBuffer);
 
   } catch (error) {
-    console.error("TTS error:", error.message);
+    console.error("KIRI TTS EXCEPTION:", error.stack || error.message);
 
     res.status(500).json({
       status: "error",
-      message: "Speech generation failed"
+      message: "Speech generation failed",
+      detail: error.message
     });
   }
 });
 
-// Video upload test
+// Video upload
 app.post(
   "/api/upload",
   upload.single("video"),
@@ -208,7 +202,7 @@ app.post(
         });
       }
 
-      return res.json({
+      res.json({
         status: "success",
         message: "Video received successfully",
         file: {
@@ -220,8 +214,7 @@ app.post(
       });
 
     } catch (error) {
-      console.error("Upload error:", error);
-
+      console.error("UPLOAD ERROR:", error.message);
       res.status(500).json({
         status: "error",
         message: "Video upload failed"
@@ -232,7 +225,7 @@ app.post(
 
 // Error handler
 app.use((err, req, res, next) => {
-  console.error(err.message);
+  console.error("SERVER ERROR:", err.stack || err.message);
 
   if (err instanceof multer.MulterError) {
     return res.status(400).json({
@@ -247,7 +240,6 @@ app.use((err, req, res, next) => {
   });
 });
 
-// Start server
 app.listen(PORT, () => {
   console.log(`KhmerDub AI running on port ${PORT}`);
 });
