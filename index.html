@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#090914">
 <title>KhmerDub AI</title>
+
 <style>
 *{box-sizing:border-box}
 body{
@@ -35,17 +36,22 @@ main{padding:22px 16px;max-width:650px;margin:auto}
 }
 h3{font-size:15px;margin:0 0 12px}
 .upload{
- border:2px dashed #65518d;border-radius:15px;
- padding:30px 12px;text-align:center;
- background:#19162a;cursor:pointer
+ display:block;border:2px dashed #65518d;
+ border-radius:15px;padding:30px 12px;
+ text-align:center;background:#19162a;cursor:pointer
 }
 .upload .symbol{font-size:35px;color:#bd9aff}
 .upload p{font-size:13px;color:#aaa}
 input[type=file]{display:none}
-select{
+select,textarea{
  width:100%;padding:14px;border-radius:10px;
  border:1px solid #38334e;background:#201d32;
- color:white;font-size:14px;margin-bottom:18px
+ color:white;font-size:14px;margin-bottom:18px;
+ font-family:Arial,sans-serif;
+}
+textarea{resize:vertical;min-height:110px;line-height:1.7}
+select:focus,textarea:focus{
+ outline:none;border-color:#a65be9
 }
 .options{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .option{
@@ -57,13 +63,23 @@ button{
  width:100%;padding:15px;border:0;border-radius:11px;
  background:linear-gradient(100deg,#713bd2,#a65be9);
  color:white;font-size:15px;font-weight:bold;
- cursor:pointer;margin-top:16px
+ cursor:pointer;margin-top:10px
 }
+button:disabled{opacity:.55;cursor:not-allowed}
 #fileName{font-size:12px;color:#bda0ed;overflow-wrap:anywhere}
 .note{font-size:12px;color:#928da5;line-height:1.7}
+.small-title{margin-top:20px}
+.audio-box{
+ margin-top:15px;padding:14px;
+ border:1px solid #40365c;border-radius:12px;
+ background:#201d32
+}
+audio{width:100%;margin-top:10px}
+.status{font-size:13px;line-height:1.7;color:#c5a8f3}
 footer{text-align:center;padding:25px;color:#777;font-size:12px}
 </style>
 </head>
+
 <body>
 
 <header>
@@ -72,84 +88,307 @@ footer{text-align:center;padding:25px;color:#777;font-size:12px}
 </header>
 
 <main>
- <section class="hero">
-  <span class="tag">✦ AI VIDEO TRANSLATOR</span>
-  <h1>Translate Your Videos</h1>
-  <p>បកប្រែវីដេអូគ្រប់ភាសា ទៅជាសំឡេង AI ភាសាខ្មែរ</p>
- </section>
 
- <section class="panel">
-  <h3>📁 Upload Your Video</h3>
-  <label class="upload" for="videoFile">
-   <div class="symbol">☁</div>
-   <strong>Choose Video</strong>
-   <p>MP4, MOV, M4V</p>
-   <div id="fileName">ជ្រើសរើសវីដេអូពី iPhone របស់អ្នក</div>
-  </label>
-  <input id="videoFile" type="file" accept="video/mp4,video/quicktime,video/x-m4v">
- </section>
+<section class="hero">
+ <span class="tag">✦ AI VIDEO TRANSLATOR</span>
+ <h1>Translate Your Videos</h1>
+ <p>បកប្រែវីដេអូគ្រប់ភាសា ទៅជាសំឡេង AI ភាសាខ្មែរ</p>
+</section>
 
- <section class="panel">
-  <h3>🌐 Source Language</h3>
-  <select id="source">
-   <option value="auto">Auto Detect</option>
-   <option value="zh">Chinese</option>
-   <option value="en">English</option>
-   <option value="ja">Japanese</option>
-   <option value="ko">Korean</option>
-   <option value="th">Thai</option>
-   <option value="vi">Vietnamese</option>
-   <option value="other">Other Languages</option>
-  </select>
+<section class="panel">
+ <h3>📁 Upload Your Video</h3>
 
-  <h3>🎯 Translate To</h3>
-  <select disabled>
-   <option>🇰🇭 Khmer (ភាសាខ្មែរ)</option>
-  </select>
+ <label class="upload" for="videoFile">
+  <div class="symbol">☁</div>
+  <strong>Choose Video</strong>
+  <p>MP4, MOV, M4V</p>
+  <div id="fileName">ជ្រើសរើសវីដេអូពី iPhone របស់អ្នក</div>
+ </label>
 
-  <h3>🎙 AI Voice</h3>
-  <div class="options">
-   <div class="option">♂ Male Voice</div>
-   <div class="option">♀ Female Voice</div>
-  </div>
+ <input id="videoFile" type="file"
+ accept="video/mp4,video/quicktime,video/x-m4v">
+</section>
 
-  <h3 style="margin-top:22px">🎬 Original Audio</h3>
-  <select id="audioMode">
-   <option value="both">Keep Background Sound</option>
-   <option value="replace">Replace Original Audio</option>
-  </select>
+<section class="panel">
 
-  <h3>👥 Speaker Detection</h3>
-  <select id="speakers">
-   <option value="auto">Auto Detect Speakers</option>
-   <option value="one">One Speaker</option>
-   <option value="multiple">Multiple Speakers</option>
-  </select>
+ <h3>🌐 Source Language</h3>
+ <select id="source">
+  <option value="auto">Auto Detect</option>
+  <option value="zh">Chinese</option>
+  <option value="en">English</option>
+  <option value="ja">Japanese</option>
+  <option value="ko">Korean</option>
+  <option value="th">Thai</option>
+  <option value="vi">Vietnamese</option>
+  <option value="other">Other Languages</option>
+ </select>
 
-  <button id="translateBtn">✦ Translate Video to Khmer</button>
-  <p class="note" id="status">ជ្រើសរើសវីដេអូ ដើម្បីចាប់ផ្ដើម។</p>
- </section>
+ <h3>🎯 Translate To</h3>
+ <select disabled>
+  <option>🇰🇭 Khmer (ភាសាខ្មែរ)</option>
+ </select>
+
+ <h3>🎙 AI Voice Gender</h3>
+ <select id="voiceGender">
+  <option value="female">♀ Female Voice</option>
+  <option value="male">♂ Male Voice</option>
+ </select>
+
+ <h3>🗣 Select AI Voice</h3>
+ <select id="voice">
+  <option value="Maly">Maly (Female)</option>
+  <option value="Nita">Nita (Female)</option>
+ </select>
+ <p class="note" id="voiceStatus">កំពុងភ្ជាប់ទៅបញ្ជីសំឡេង AI...</p>
+
+ <h3>🎭 Voice Style</h3>
+ <select id="voiceStyle">
+  <option value="natural">Natural Voice</option>
+  <option value="acting">Movie Acting Voice</option>
+ </select>
+
+ <h3 class="small-title">🎬 Original Audio</h3>
+ <select id="audioMode">
+  <option value="both">Keep Background Sound</option>
+  <option value="replace">Replace Original Audio</option>
+ </select>
+
+ <h3>👥 Speaker Detection</h3>
+ <select id="speakers">
+  <option value="auto">Auto Detect Speakers</option>
+  <option value="one">One Speaker</option>
+  <option value="multiple">Multiple Speakers</option>
+ </select>
+
+ <button id="translateBtn">✦ Translate Video to Khmer</button>
+
+ <p class="note" id="status">
+  ជ្រើសរើសវីដេអូ ដើម្បីចាប់ផ្ដើម។
+ </p>
+</section>
+
+<!-- AI VOICE TEST -->
+<section class="panel">
+
+ <h3>🎧 Test Khmer AI Voice</h3>
+
+ <p class="note">
+  សាកល្បងបង្កើតសំឡេងខ្មែរជាមុនសិន មុនប្រើជាមួយវីដេអូ។
+ </p>
+
+ <h3>📝 Enter Khmer Text</h3>
+
+ <textarea id="testText"
+ placeholder="សូមវាយអត្ថបទភាសាខ្មែរដែលអ្នកចង់ឱ្យ AI អាន..."></textarea>
+
+ <button id="testVoiceBtn">
+  🎙 Generate Khmer Voice
+ </button>
+
+ <p class="status" id="testStatus">
+  ត្រៀមរួចរាល់សម្រាប់សាកល្បង។
+ </p>
+
+ <div class="audio-box" id="audioBox" hidden>
+  <strong>🔊 Generated AI Voice</strong>
+  <audio id="audioPlayer" controls></audio>
+ </div>
+
+</section>
+
 </main>
 
-<footer>© 2026 KhmerDub AI · AI Video Translation Studio</footer>
+<footer>
+ © 2026 KhmerDub AI · AI Video Translation Studio
+</footer>
 
 <script>
-const videoFile=document.getElementById('videoFile');
-videoFile.addEventListener('change',()=>{
- const file=videoFile.files[0];
- document.getElementById('fileName').textContent=
- file ? file.name : 'ជ្រើសរើសវីដេអូពី iPhone របស់អ្នក';
- document.getElementById('status').textContent=
- file ? 'បានជ្រើសរើសវីដេអូរួចរាល់។' : 'ជ្រើសរើសវីដេអូ ដើម្បីចាប់ផ្ដើម។';
+const API = "https://khmerdub-ai-backend.onrender.com";
+
+const videoFile = document.getElementById("videoFile");
+const voiceGender = document.getElementById("voiceGender");
+const voiceSelect = document.getElementById("voice");
+const voiceStatus = document.getElementById("voiceStatus");
+
+let availableVoices = [];
+let audioObjectUrl = null;
+
+const allowedVoices = ["Maly","Nita","Chanda","Bora","Arun"];
+
+const voiceGenderMap = {
+ Maly:"female",
+ Nita:"female",
+ Chanda:"male",
+ Bora:"male",
+ Arun:"male"
+};
+
+videoFile.addEventListener("change",()=>{
+ const file = videoFile.files[0];
+
+ document.getElementById("fileName").textContent =
+  file ? file.name : "ជ្រើសរើសវីដេអូពី iPhone របស់អ្នក";
+
+ document.getElementById("status").textContent =
+  file ? "បានជ្រើសរើសវីដេអូរួចរាល់។" :
+  "ជ្រើសរើសវីដេអូ ដើម្បីចាប់ផ្ដើម។";
 });
-document.getElementById('translateBtn').addEventListener('click',()=>{
- if(!videoFile.files.length){
-  alert('សូមជ្រើសរើសវីដេអូជាមុនសិន');
+
+// Load voices from backend
+async function loadVoices(){
+ try{
+  const response = await fetch(API + "/api/voices");
+  const result = await response.json();
+
+  if(!response.ok || result.status !== "success"){
+   throw new Error(result.message || "Cannot load voices");
+  }
+
+  availableVoices = result.voices.data.filter(v =>
+   allowedVoices.includes(v.voice_id)
+  );
+
+  updateVoiceOptions();
+
+  voiceStatus.textContent =
+   "បានភ្ជាប់បញ្ជីសំឡេង AI ជោគជ័យ។";
+
+ }catch(error){
+  voiceStatus.textContent =
+   "មិនអាចទាញយកបញ្ជីសំឡេងបានទេ។ សូម Refresh ម្ដងទៀត។";
+  console.error(error);
+ }
+}
+
+function updateVoiceOptions(){
+ const gender = voiceGender.value;
+
+ const filtered = availableVoices.filter(v =>
+  voiceGenderMap[v.voice_id] === gender
+ );
+
+ voiceSelect.innerHTML = "";
+
+ filtered.forEach(v=>{
+  const option = document.createElement("option");
+  option.value = v.voice_id;
+  option.textContent =
+   v.name + (gender === "male" ? " (Male)" : " (Female)");
+  voiceSelect.appendChild(option);
+ });
+}
+
+voiceGender.addEventListener("change",updateVoiceOptions);
+
+// Generate speech
+document.getElementById("testVoiceBtn").addEventListener("click",async()=>{
+
+ const text = document.getElementById("testText").value.trim();
+ const voice = voiceSelect.value;
+ const styleChoice = document.getElementById("voiceStyle").value;
+ const button = document.getElementById("testVoiceBtn");
+ const status = document.getElementById("testStatus");
+ const audioBox = document.getElementById("audioBox");
+ const player = document.getElementById("audioPlayer");
+
+ if(!text){
+  alert("សូមបញ្ចូលអត្ថបទខ្មែរជាមុនសិន។");
   return;
  }
- document.getElementById('status').textContent=
- 'UI ដំណើរការរួចរាល់។ AI Backend មិនទាន់ភ្ជាប់ទេ។';
+
+ if(text.length > 4096){
+  alert("អត្ថបទវែងពេក។ សូមកាត់ឱ្យក្រោម 4096 តួអក្សរ។");
+  return;
+ }
+
+ if(!voice){
+  alert("សូមជ្រើសរើសសំឡេង AI។");
+  return;
+ }
+
+ const style = styleChoice === "acting"
+  ? "Perform the Khmer speech with expressive cinematic movie acting, natural emotion and clear pronunciation."
+  : "Speak Khmer naturally, clearly and smoothly, with a warm conversational tone.";
+
+ button.disabled = true;
+ button.textContent = "⏳ Generating Voice...";
+ status.textContent = "កំពុងបង្កើតសំឡេង AI សូមរង់ចាំ...";
+ audioBox.hidden = true;
+
+ try{
+  const response = await fetch(API + "/api/tts",{
+   method:"POST",
+   headers:{
+    "Content-Type":"application/json"
+   },
+   body:JSON.stringify({
+    text:text,
+    voice:voice,
+    style:style
+   })
+  });
+
+  if(!response.ok){
+   let message = "មិនអាចបង្កើតសំឡេងបានទេ។";
+
+   try{
+    const errorData = await response.json();
+    message += " " + (errorData.message || "");
+    if(errorData.detail){
+     console.error("TTS detail:",errorData.detail);
+    }
+   }catch(e){}
+
+   throw new Error(message);
+  }
+
+  const audioBlob = await response.blob();
+
+  if(!audioBlob.size){
+   throw new Error("ទទួលបានឯកសារសំឡេងទទេ។");
+  }
+
+  if(audioObjectUrl){
+   URL.revokeObjectURL(audioObjectUrl);
+  }
+
+  audioObjectUrl = URL.createObjectURL(audioBlob);
+  player.src = audioObjectUrl;
+
+  audioBox.hidden = false;
+  status.textContent =
+   "✅ បង្កើតសំឡេងរួចរាល់! ចុច Play ដើម្បីស្តាប់។";
+
+  try{
+   await player.play();
+  }catch(e){
+   status.textContent =
+    "✅ បង្កើតសំឡេងរួចរាល់! ចុច Play ដើម្បីស្តាប់។";
+  }
+
+ }catch(error){
+  console.error(error);
+  status.textContent =
+   "❌ " + error.message;
+ }finally{
+  button.disabled = false;
+  button.textContent = "🎙 Generate Khmer Voice";
+ }
 });
+
+// Existing video button remains a UI placeholder
+document.getElementById("translateBtn").addEventListener("click",()=>{
+ if(!videoFile.files.length){
+  alert("សូមជ្រើសរើសវីដេអូជាមុនសិន");
+  return;
+ }
+
+ document.getElementById("status").textContent =
+  "ការបកប្រែវីដេអូពេញលេញមិនទាន់បានភ្ជាប់ទេ។ សូមសាកល្បង AI Voice ខាងក្រោមជាមុនសិន។";
+});
+
+loadVoices();
 </script>
+
 </body>
 </html>
