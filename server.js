@@ -13,12 +13,10 @@ app.use(cors());
 app.use(express.json({ limit: "2mb" }));
 
 // Video upload settings
-const storage = multer.memoryStorage();
-
 const upload = multer({
-  storage,
+  storage: multer.memoryStorage(),
   limits: {
-    fileSize: 100 * 1024 * 1024
+    fileSize: 50 * 1024 * 1024
   },
   fileFilter: (req, file, cb) => {
     const allowed = [
@@ -52,6 +50,151 @@ app.get("/health", (req, res) => {
   });
 });
 
+// Get available Kiri voices
+app.get("/api/voices", async (req, res) => {
+  try {
+    if (!process.env.KIRI_API_KEY) {
+      return res.status(500).json({
+        status: "error",
+        message: "Kiri API key is not configured"
+      });
+    }
+
+    const response = await fetch(
+      "https://api.kiritts.com/v1/voices",
+      {
+        headers: {
+          Authorization: `Bearer ${process.env.KIRI_API_KEY}`
+        },
+        signal: AbortSignal.timeout(30000)
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      return res.status(response.status).json({
+        status: "error",
+        message: data.detail || "Could not load voices"
+      });
+    }
+
+    res.json({
+      status: "success",
+      voices: data
+    });
+
+  } catch (error) {
+    console.error("Kiri voices error:", error.message);
+
+    res.status(500).json({
+      status: "error",
+      message: "Could not connect to Kiri"
+    });
+  }
+});
+
+// Generate Khmer AI speech
+app.post("/api/tts", async (req, res) => {
+  try {
+    const { text, voice, style } = req.body;
+
+    if (!process.env.KIRI_API_KEY) {
+      return res.status(500).json({
+        status: "error",
+        message: "Kiri API key is not configured"
+      });
+    }
+
+    if (!text || typeof text !== "string" || !text.trim()) {
+      return res.status(400).json({
+        status: "error",
+        message: "Please enter text"
+      });
+    }
+
+    if (text.length > 4096) {
+      return res.status(400).json({
+        status: "error",
+        message: "Text must not exceed 4096 characters"
+      });
+    }
+
+    const allowedVoices = [
+      "Maly",
+      "Nita",
+      "Chanda",
+      "Bora",
+      "Arun"
+    ];
+
+    const selectedVoice = voice || "Maly";
+
+    if (!allowedVoices.includes(selectedVoice)) {
+      return res.status(400).json({
+        status: "error",
+        message: "Invalid voice selection"
+      });
+    }
+
+    const requestBody = {
+      model: "kiritts",
+      input: text.trim(),
+      voice: selectedVoice,
+      response_format: "mp3"
+    };
+
+    if (style && typeof style === "string") {
+      requestBody.instructions = style.slice(0, 100);
+    }
+
+    const response = await fetch(
+      "https://api.kiritts.com/v1/audio/speech",
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${process.env.KIRI_API_KEY}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(requestBody),
+        signal: AbortSignal.timeout(120000)
+      }
+    );
+
+    if (!response.ok) {
+      const errorText = await response.text();
+
+      console.error("Kiri TTS error:", errorText);
+
+      return res.status(response.status).json({
+        status: "error",
+        message: "Kiri speech generation failed",
+        detail: errorText.slice(0, 500)
+      });
+    }
+
+    const audioBuffer = Buffer.from(
+      await response.arrayBuffer()
+    );
+
+    res.setHeader("Content-Type", "audio/mpeg");
+    res.setHeader(
+      "Content-Disposition",
+      'inline; filename="khmerdub-audio.mp3"'
+    );
+
+    res.send(audioBuffer);
+
+  } catch (error) {
+    console.error("TTS error:", error.message);
+
+    res.status(500).json({
+      status: "error",
+      message: "Speech generation failed"
+    });
+  }
+});
+
 // Video upload test
 app.post(
   "/api/upload",
@@ -73,7 +216,7 @@ app.post(
           size: req.file.size,
           type: req.file.mimetype
         },
-        next: "AI processing will be connected next"
+        next: "Supabase storage and AI processing will be connected next"
       });
 
     } catch (error) {
