@@ -1,0 +1,155 @@
+
+<!DOCTYPE html>
+<html lang="km">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#090914">
+<title>KhmerDub AI</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#090914;color:#fff;
+ font-family:Arial,sans-serif;
+}
+header{
+ padding:18px 16px;
+ display:flex;justify-content:space-between;
+ align-items:center;border-bottom:1px solid #27243a;
+}
+.logo{font-size:21px;font-weight:bold;color:#b68aff}
+.logo span{color:white}
+.menu{color:#b9a5dc}
+main{padding:22px 16px;max-width:650px;margin:auto}
+.hero{text-align:center;margin:25px 0}
+.hero h1{font-size:30px;margin:10px 0}
+.hero p{color:#aaa5bd;line-height:1.6;font-size:14px}
+.tag{
+ display:inline-block;background:#251a3c;
+ color:#c7a7ff;padding:7px 13px;
+ border-radius:20px;font-size:12px
+}
+.panel{
+ background:#151424;border:1px solid #302b46;
+ border-radius:18px;padding:18px;margin-top:20px
+}
+h3{font-size:15px;margin:0 0 12px}
+.upload{
+ border:2px dashed #65518d;border-radius:15px;
+ padding:30px 12px;text-align:center;
+ background:#19162a;cursor:pointer
+}
+.upload .symbol{font-size:35px;color:#bd9aff}
+.upload p{font-size:13px;color:#aaa}
+input[type=file]{display:none}
+select{
+ width:100%;padding:14px;border-radius:10px;
+ border:1px solid #38334e;background:#201d32;
+ color:white;font-size:14px;margin-bottom:18px
+}
+.options{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.option{
+ border:1px solid #3c3655;padding:13px;
+ border-radius:10px;text-align:center;
+ background:#201d32;font-size:13px
+}
+button{
+ width:100%;padding:15px;border:0;border-radius:11px;
+ background:linear-gradient(100deg,#713bd2,#a65be9);
+ color:white;font-size:15px;font-weight:bold;
+ cursor:pointer;margin-top:16px
+}
+#fileName{font-size:12px;color:#bda0ed;overflow-wrap:anywhere}
+.note{font-size:12px;color:#928da5;line-height:1.7}
+footer{text-align:center;padding:25px;color:#777;font-size:12px}
+</style>
+</head>
+<body>
+
+<header>
+ <div class="logo">KHMER<span>DUB</span> AI</div>
+ <div class="menu">AI STUDIO</div>
+</header>
+
+<main>
+ <section class="hero">
+  <span class="tag">✦ AI VIDEO TRANSLATOR</span>
+  <h1>Translate Your Videos</h1>
+  <p>បកប្រែវីដេអូគ្រប់ភាសា ទៅជាសំឡេង AI ភាសាខ្មែរ</p>
+ </section>
+
+ <section class="panel">
+  <h3>📁 Upload Your Video</h3>
+  <label class="upload" for="videoFile">
+   <div class="symbol">☁</div>
+   <strong>Choose Video</strong>
+   <p>MP4, MOV, M4V</p>
+   <div id="fileName">ជ្រើសរើសវីដេអូពី iPhone របស់អ្នក</div>
+  </label>
+  <input id="videoFile" type="file" accept="video/mp4,video/quicktime,video/x-m4v">
+ </section>
+
+ <section class="panel">
+  <h3>🌐 Source Language</h3>
+  <select id="source">
+   <option value="auto">Auto Detect</option>
+   <option value="zh">Chinese</option>
+   <option value="en">English</option>
+   <option value="ja">Japanese</option>
+   <option value="ko">Korean</option>
+   <option value="th">Thai</option>
+   <option value="vi">Vietnamese</option>
+   <option value="other">Other Languages</option>
+  </select>
+
+  <h3>🎯 Translate To</h3>
+  <select disabled>
+   <option>🇰🇭 Khmer (ភាសាខ្មែរ)</option>
+  </select>
+
+  <h3>🎙 AI Voice</h3>
+  <div class="options">
+   <div class="option">♂ Male Voice</div>
+   <div class="option">♀ Female Voice</div>
+  </div>
+
+  <h3 style="margin-top:22px">🎬 Original Audio</h3>
+  <select id="audioMode">
+   <option value="both">Keep Background Sound</option>
+   <option value="replace">Replace Original Audio</option>
+  </select>
+
+  <h3>👥 Speaker Detection</h3>
+  <select id="speakers">
+   <option value="auto">Auto Detect Speakers</option>
+   <option value="one">One Speaker</option>
+   <option value="multiple">Multiple Speakers</option>
+  </select>
+
+  <button id="translateBtn">✦ Translate Video to Khmer</button>
+  <p class="note" id="status">ជ្រើសរើសវីដេអូ ដើម្បីចាប់ផ្ដើម។</p>
+ </section>
+</main>
+
+<footer>© 2026 KhmerDub AI · AI Video Translation Studio</footer>
+
+<script>
+const videoFile=document.getElementById('videoFile');
+videoFile.addEventListener('change',()=>{
+ const file=videoFile.files[0];
+ document.getElementById('fileName').textContent=
+ file ? file.name : 'ជ្រើសរើសវីដេអូពី iPhone របស់អ្នក';
+ document.getElementById('status').textContent=
+ file ? 'បានជ្រើសរើសវីដេអូរួចរាល់។' : 'ជ្រើសរើសវីដេអូ ដើម្បីចាប់ផ្ដើម។';
+});
+document.getElementById('translateBtn').addEventListener('click',()=>{
+ if(!videoFile.files.length){
+  alert('សូមជ្រើសរើសវីដេអូជាមុនសិន');
+  return;
+ }
+ document.getElementById('status').textContent=
+ 'UI ដំណើរការរួចរាល់។ AI Backend មិនទាន់ភ្ជាប់ទេ។';
+});
+</script>
+</body>
+</html>
